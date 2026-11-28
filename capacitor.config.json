@@ -1,0 +1,12 @@
+{
+  "appId": "com.mastifight3d.game",
+  "appName": "Masti Fight 3D",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#020617",
+    "webContentsDebuggingEnabled": false
+  }
+}

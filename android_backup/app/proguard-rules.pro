@@ -1,0 +1,1 @@
+-keep class com.mastifight3d.game.** { *; }

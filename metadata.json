@@ -1,0 +1,6 @@
+{
+  "name": "Masti Fight 3D",
+  "description": "An Android-compatible 3D cartoon fighting game with expressive characters, 5 vibrant arenas, responsive mobile joystick controls, and offline-first gameplay.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
