@@ -1,6 +1,6 @@
 import { FirebaseApp, getApps, initializeApp } from 'firebase/app';
 import { Auth, getAuth, signInAnonymously, User } from 'firebase/auth';
-import { Database, get, getDatabase, onDisconnect, onValue, ref, runTransaction, set } from 'firebase/database';
+import { Database, get, getDatabase, onDisconnect, onValue, ref, runTransaction, set, update } from 'firebase/database';
 import { ArenaId, CharacterId, FighterAnimState } from '../../types/game';
 import { getFirebaseClientConfig, isFirebaseConfigured } from './firebaseConfig';
 
@@ -60,34 +60,50 @@ export class FirebaseMultiplayerAdapter {
   public async joinRoom(roomCode: string, guestCharacter: CharacterId): Promise<MultiplayerResult<MultiplayerRoomState>> {
     const login = await this.signIn();
     if (!login.ok || !this.db || !this.uid) return { ok: false, message: login.message };
+
     const cleanCode = roomCode.trim().toUpperCase();
     if (!/^[A-Z0-9]{6}$/.test(cleanCode)) return { ok: false, message: 'Room code must be 6 letters or numbers.' };
+
     try {
       const roomRef = ref(this.db, `masti_rooms/${cleanCode}`);
-      if (!(await get(roomRef)).exists()) return { ok: false, message: 'Room not found. Check the code.' };
-      let transactionReason = '';
-      const result = await runTransaction(roomRef, (room) => {
-        if (!room) { transactionReason = 'Room data missing'; return; }
-        if (!room.members) { transactionReason = 'Members data missing'; return; }
-        if (room.members.guest) { transactionReason = 'Guest already joined'; return; }
-        if (!room.members.host) { transactionReason = 'Host ID missing'; return; }
-        if (room.meta?.status !== 'waiting') {
-          transactionReason = `Room status is ${String(room.meta?.status)}`;
-          return;
-        }
-        room.members.guest = this.uid;
-        room.meta.guestCharacter = guestCharacter;
-        room.meta.status = 'active';
-        return room;
-      }, { applyLocally: false });
+      const roomSnapshot = await get(roomRef);
+
+      if (!roomSnapshot.exists()) return { ok: false, message: 'Room not found. Check the code.' };
+
+      const roomData = roomSnapshot.val();
+      if (!roomData?.members?.host) return { ok: false, message: 'Host ID missing from room.' };
+      if (roomData?.meta?.status !== 'waiting') return { ok: false, message: 'Room is not waiting for a guest.' };
+
+      const uid = this.uid;
+      const guestRef = ref(this.db, `masti_rooms/${cleanCode}/members/guest`);
+
+      const result = await runTransaction(
+        guestRef,
+        (current) => current === null || current === uid ? uid : undefined,
+        { applyLocally: false }
+      );
+
       if (!result.committed) {
-        return { ok: false, message: `Join blocked: ${transactionReason || 'Transaction not committed'}` };
+        return { ok: false, message: 'Join blocked: Guest slot already occupied.' };
       }
-      const meta = result.snapshot.child('meta').val() as MultiplayerRoomState;
-      this.activeRoomPath = `masti_rooms/${cleanCode}`; this.role = 'guest';
+
+      await update(roomRef, {
+        'meta/guestCharacter': guestCharacter,
+        'meta/status': 'active',
+      });
+
+      const metaSnapshot = await get(ref(this.db, `masti_rooms/${cleanCode}/meta`));
+      const meta = metaSnapshot.val() as MultiplayerRoomState | null;
+      if (!meta) return { ok: false, message: 'Room joined, but room details could not be loaded.' };
+
+      this.activeRoomPath = `masti_rooms/${cleanCode}`;
+      this.role = 'guest';
       await onDisconnect(ref(this.db, `${this.activeRoomPath}/members/guest`)).remove();
+
       return { ok: true, data: meta, message: `Joined room ${cleanCode}.` };
-    } catch (error) { return { ok: false, message: this.describeError(error) }; }
+    } catch (error) {
+      return { ok: false, message: this.describeError(error) };
+    }
   }
 
   public async pushFighterState(role: 'host' | 'guest', snapshot: RemoteFighterSnapshot): Promise<void> {
