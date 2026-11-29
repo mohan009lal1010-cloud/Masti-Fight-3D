@@ -65,12 +65,24 @@ export class FirebaseMultiplayerAdapter {
     try {
       const roomRef = ref(this.db, `masti_rooms/${cleanCode}`);
       if (!(await get(roomRef)).exists()) return { ok: false, message: 'Room not found. Check the code.' };
+      let transactionReason = '';
       const result = await runTransaction(roomRef, (room) => {
-        if (!room || room.members?.guest || room.meta?.status !== 'waiting') return;
-        room.members.guest = this.uid; room.meta.guestCharacter = guestCharacter; room.meta.status = 'active';
+        if (!room) { transactionReason = 'Room data missing'; return; }
+        if (!room.members) { transactionReason = 'Members data missing'; return; }
+        if (room.members.guest) { transactionReason = 'Guest already joined'; return; }
+        if (!room.members.host) { transactionReason = 'Host ID missing'; return; }
+        if (room.meta?.status !== 'waiting') {
+          transactionReason = `Room status is ${String(room.meta?.status)}`;
+          return;
+        }
+        room.members.guest = this.uid;
+        room.meta.guestCharacter = guestCharacter;
+        room.meta.status = 'active';
         return room;
       }, { applyLocally: false });
-      if (!result.committed) return { ok: false, message: 'This room is full or the match has already started.' };
+      if (!result.committed) {
+        return { ok: false, message: `Join blocked: ${transactionReason || 'Transaction not committed'}` };
+      }
       const meta = result.snapshot.child('meta').val() as MultiplayerRoomState;
       this.activeRoomPath = `masti_rooms/${cleanCode}`; this.role = 'guest';
       await onDisconnect(ref(this.db, `${this.activeRoomPath}/members/guest`)).remove();

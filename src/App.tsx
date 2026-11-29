@@ -277,7 +277,7 @@ export default function App() {
     if (!result.ok || !result.data) { setOnlineMessage(result.message); return; }
     setOnlineRoom(result.data); setP2Id(result.data.hostCharacter); setArenaId(result.data.arenaId);
     setOnlineMessage(`Room ${result.data.roomCode} join ho gaya. Match shuru!`);
-    soundEngine.unlock();
+    soundEngine.unlock(); setScreen('fight');
   };
 
   const handleStartFight = () => {
