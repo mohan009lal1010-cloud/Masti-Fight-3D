@@ -294,6 +294,61 @@ export function buildCartoonFighter(
   let propeller: THREE.Group | undefined;
 
   if (accessory === 'mustache_glasses') {
+    // Husband: natural brown irises and eye highlights
+    const irisMat = new THREE.MeshStandardMaterial({
+      color: '#713F12',
+      roughness: 0.3,
+    });
+
+    const eyeShineMat = new THREE.MeshBasicMaterial({
+      color: '#FFFFFF',
+    });
+
+    [-1, 1].forEach((side) => {
+      const iris = new THREE.Mesh(
+        new THREE.SphereGeometry(0.027, 12, 10),
+        irisMat,
+      );
+      iris.position.set(side * 0.13, 0.33, 0.393);
+      headGroup.add(iris);
+
+      const shine = new THREE.Mesh(
+        new THREE.SphereGeometry(0.009, 8, 8),
+        eyeShineMat,
+      );
+      shine.position.set(side * 0.13 - 0.008, 0.343, 0.417);
+      headGroup.add(shine);
+
+      // Natural-looking hair sideburns
+      const sideburn = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.045, 0.13, 4, 8),
+        hairMat,
+      );
+      sideburn.position.set(side * 0.335, 0.22, 0.08);
+      sideburn.rotation.z = side * -0.12;
+      headGroup.add(sideburn);
+    });
+
+    // Husband: side-swept front hairstyle
+    const frontHair = new THREE.Mesh(
+      new THREE.SphereGeometry(0.13, 14, 12),
+      hairMat,
+    );
+    frontHair.scale.set(1.35, 0.55, 0.8);
+    frontHair.position.set(-0.10, 0.55, 0.24);
+    frontHair.rotation.z = -0.28;
+    frontHair.castShadow = true;
+    headGroup.add(frontHair);
+
+    const hairLock = new THREE.Mesh(
+      new THREE.SphereGeometry(0.075, 12, 10),
+      hairMat,
+    );
+    hairLock.scale.set(1.2, 0.55, 0.8);
+    hairLock.position.set(0.08, 0.57, 0.25);
+    hairLock.rotation.z = 0.18;
+    headGroup.add(hairLock);
+
     // Handlebar mustache
     [-1, 1].forEach((side) => {
       const stache = new THREE.Mesh(
@@ -319,7 +374,50 @@ export function buildCartoonFighter(
     // Vest stripe
     const vest = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.66, 0.45), accentMat);
     vest.position.set(0, 0.54, -0.02);
+
     torso.add(vest);
+
+    // Husband shirt details: collar, buttons and chest pocket
+    const shirtButtonMat = new THREE.MeshStandardMaterial({
+      color: '#F8FAFC',
+      roughness: 0.35,
+      metalness: 0.05,
+    });
+
+    const collar = new THREE.Mesh(
+      new THREE.TorusGeometry(0.145, 0.025, 8, 20),
+      whiteMat,
+    );
+    collar.position.set(0, 0.89, 0.015);
+    collar.rotation.x = Math.PI / 2;
+    torso.add(collar);
+
+    // Four small shirt buttons
+    for (let i = 0; i < 4; i++) {
+      const button = new THREE.Mesh(
+        new THREE.SphereGeometry(0.025, 8, 8),
+        shirtButtonMat,
+      );
+      button.position.set(0, 0.38 + i * 0.12, 0.395);
+      button.scale.set(1, 1, 0.4);
+      torso.add(button);
+    }
+
+    // Front shirt pocket and its flap
+    const pocket = new THREE.Mesh(
+      new THREE.BoxGeometry(0.14, 0.16, 0.025),
+      shirtMat,
+    );
+    pocket.position.set(0.22, 0.62, 0.345);
+    torso.add(pocket);
+
+    const pocketFlap = new THREE.Mesh(
+      new THREE.BoxGeometry(0.15, 0.035, 0.03),
+      accentMat,
+    );
+    pocketFlap.position.set(0.22, 0.70, 0.36);
+    torso.add(pocketFlap);
+
   } else if (accessory === 'belan_bun') {
     // Hair bun + flower gajra
     const bun = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), hairMat);
