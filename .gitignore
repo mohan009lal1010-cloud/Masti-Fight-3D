@@ -6,3 +6,11 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Android release signing key and local APK artifacts
+android/app/masti-release.jks
+Masti-Fight-3D-APK/
+
+# Local backup files
+*.backup
+*.backup*
