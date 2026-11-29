@@ -183,16 +183,14 @@ export const GameHUD: React.FC<GameHUDProps> = ({
                   <Trophy className="w-7 h-7" />
                 </div>
                 <h2 className="font-display font-extrabold text-3xl text-white">
-                  {hud.winner === 'p1'
-                    ? `${p1.name} Wins!`
-                    : hud.winner === 'p2'
-                      ? `${p2.name} Wins!`
-                      : 'Time Up Draw!'}
+                  {mode === 'multiplayer_preview'
+                    ? (hud.winner === 'p1' ? 'YOU WIN!' : hud.winner === 'p2' ? 'YOU LOSE!' : 'DRAW!')
+                    : (hud.winner === 'p1' ? `${p1.name} Wins!` : hud.winner === 'p2' ? `${p2.name} Wins!` : 'Time Up Draw!')}
                 </h2>
                 <p className="text-sm text-slate-300 mt-1.5">
-                  {hud.winner === 'p1'
-                    ? 'Full Masti Champion! Ready for the next round?'
-                    : 'Great fight! Jump right back in for a rematch.'}
+                  {mode === 'multiplayer_preview'
+                    ? (hud.winner === 'p1' ? 'Full Masti Champion! You won this fight!' : hud.winner === 'p2' ? 'Good fight! Better luck next time.' : 'The match is a draw.')
+                    : (hud.winner === 'p1' ? 'Full Masti Champion! Ready for the next round?' : 'Great fight! Jump right back in for a rematch.')}
                 </p>
               </>
             ) : (
