@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { ActionControls } from './components/ActionControls';
 import { CharacterSelect } from './components/CharacterSelect';
 import { GameHUD } from './components/GameHUD';
@@ -86,6 +88,45 @@ export default function App() {
     admobService.initialize().catch(() => {});
   }, []);
 
+  // Handle Android Back button and stop audio when app goes to background.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+
+    let disposed = false;
+    let backListener: { remove: () => Promise<void> } | undefined;
+    let stateListener: { remove: () => Promise<void> } | undefined;
+
+    CapacitorApp.addListener('backButton', () => {
+      if (settingsOpen) {
+        setSettingsOpen(false);
+      } else if (screen === 'fight') {
+        setPaused(true);
+        setScreen('select');
+      } else {
+        void CapacitorApp.exitApp();
+      }
+    }).then((listener) => {
+      if (disposed) void listener.remove();
+      else backListener = listener;
+    });
+
+    CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+      if (!isActive) {
+        soundEngine.suspend();
+        if (screen === 'fight') setPaused(true);
+      }
+    }).then((listener) => {
+      if (disposed) void listener.remove();
+      else stateListener = listener;
+    });
+
+    return () => {
+      disposed = true;
+      void backListener?.remove();
+      void stateListener?.remove();
+    };
+  }, [screen, settingsOpen]);
+
   // Mount Three.js Fight Engine cleanly when entering fight screen
   useEffect(() => {
     if (screen !== 'fight' || !canvasMountRef.current) return;
@@ -113,7 +154,7 @@ export default function App() {
     }
 
     return () => {
-      soundEngine.stopMusic();
+      soundEngine.suspend();
       engine.dispose();
       engineRef.current = null;
     };

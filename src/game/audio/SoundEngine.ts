@@ -111,6 +111,13 @@ class SoundEngine {
     }
   }
 
+  public suspend(): void {
+    this.stopMusic();
+    if (this.ctx && this.ctx.state === 'running') {
+      this.ctx.suspend().catch(() => {});
+    }
+  }
+
   public playWhoosh(): void {
     if (this.sfxMuted) return;
     const ctx = this.ensureContext();
