@@ -2,7 +2,7 @@
   "rules": {
     "masti_rooms": {
       "$roomCode": {
-        ".read": "auth != null && (data.child('members/host').val() === auth.uid || data.child('members/guest').val() === auth.uid)",
+        ".read": "auth != null && (!data.exists() || data.child('members/host').val() === auth.uid || data.child('members/guest').val() === auth.uid || data.child('meta/status').val() === 'waiting')",
         ".write": "auth != null && ((!data.exists() && newData.child('members/host').val() === auth.uid && newData.child('members/guest').val() === null) || (data.child('members/host').val() === auth.uid && (newData.child('members/host').val() === auth.uid || !newData.child('members/host').exists())) || (data.child('members/guest').val() === auth.uid && (newData.child('members/guest').val() === auth.uid || !newData.child('members/guest').exists())) || (data.child('members/guest').val() === null && newData.child('members/guest').val() === auth.uid && data.child('meta/status').val() === 'waiting'))",
         "players": {
           "$role": {

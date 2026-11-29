@@ -130,6 +130,10 @@ export default function App() {
         setP2Id(state.guestCharacter);
         setArenaId(state.arenaId);
         engineRef.current?.resetMatch(p1Id, state.guestCharacter, state.arenaId);
+        if (state.status === 'active') {
+          setOnlineMessage('Guest connected! Match shuru ho raha hai...');
+          setScreen('fight');
+        }
       }
     });
   }, [onlineRoom?.roomCode, p1Id]);
@@ -263,7 +267,7 @@ export default function App() {
     if (!result.ok || !result.data) { setOnlineMessage(result.message); return; }
     setOnlineRoom(result.data); setRoomCode(result.data.roomCode);
     setOnlineMessage(`Room ban gaya! Code: ${result.data.roomCode} — doosre phone par Join karein.`);
-    soundEngine.unlock(); setScreen('fight');
+    soundEngine.unlock(); // Host waits for guest in lobby.
   };
 
   const handleJoinRoom = async () => {
@@ -273,7 +277,7 @@ export default function App() {
     if (!result.ok || !result.data) { setOnlineMessage(result.message); return; }
     setOnlineRoom(result.data); setP2Id(result.data.hostCharacter); setArenaId(result.data.arenaId);
     setOnlineMessage(`Room ${result.data.roomCode} join ho gaya. Match shuru!`);
-    soundEngine.unlock(); setScreen('fight');
+    soundEngine.unlock();
   };
 
   const handleStartFight = () => {

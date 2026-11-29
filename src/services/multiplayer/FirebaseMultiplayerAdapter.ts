@@ -52,7 +52,7 @@ export class FirebaseMultiplayerAdapter {
       }
       if (!created) return { ok: false, message: 'Room code could not be generated. Please try again.' };
       this.activeRoomPath = `masti_rooms/${roomCode}`; this.role = 'host';
-      await onDisconnect(ref(this.db, this.activeRoomPath)).remove();
+      await onDisconnect(ref(this.db, `${this.activeRoomPath}/members/host`)).remove();
       return { ok: true, data: { roomCode, arenaId, hostCharacter, guestCharacter: null, status: 'waiting' }, message: 'Room created.' };
     } catch (error) { return { ok: false, message: this.describeError(error) }; }
   }
